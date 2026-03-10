@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #FFF8F0;
+      color: #3D3027;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #D4572A;
+      margin-bottom: 8px;
+    }
+
+    .notice {
+      background: #FFF3E0;
+      border: 1px solid #FFE0B2;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #E65100;
+      line-height: 1.5;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .closed-banner {
+      background: #FFEBEE;
+      border: 1px solid #FFCDD2;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      font-size: 16px;
+      color: #C62828;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #5D4E42;
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1.5px solid #E0D6CC;
+      border-radius: 10px;
+      background: #FDFBF9;
+      color: #3D3027;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus {
+      border-color: #D4572A;
+      background: #FFFFFF;
+    }
+
+    .field input::placeholder {
+      color: #B8A99A;
+    }
+
+    .field .error-text {
+      font-size: 12px;
+      color: #D32F2F;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .field input.invalid {
+      border-color: #D32F2F;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: #D4572A;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+
+    .btn-submit:hover { background: #B8431D; }
+    .btn-submit:active { transform: scale(0.98); }
+    .btn-submit:disabled {
+      background: #CCBBAA;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .result {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .result.success {
+      background: #E8F5E9;
+      border: 1px solid #C8E6C9;
+      color: #2E7D32;
+    }
+
+    .result.fail {
+      background: #FFEBEE;
+      border: 1px solid #FFCDD2;
+      color: #C62828;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 13px;
+      color: #A0917F;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 초기 로딩 */
+    .page-loading {
+      text-align: center;
+      padding: 40px 0;
+      color: #A0917F;
+      font-size: 15px;
+    }
+
+    .page-loading .loading-spinner {
+      border-color: rgba(212,87,42,0.2);
+      border-top-color: #D4572A;
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 12px;
+      display: block;
+    }
+
+    /* 주문 완료 화면 */
+    .success-screen {
+      text-align: center;
+      padding: 32px 24px;
+      display: none;
+    }
+
+    .success-screen .icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .success-screen .message {
+      font-size: 18px;
+      font-weight: 600;
+      color: #2E7D32;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    .success-screen .sub {
+      font-size: 14px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>스낵바 주문 🍜</h1>
+    </div>
+
+    <div class="notice" id="notice"></div>
+
+    <!-- 초기 로딩 -->
+    <div class="page-loading" id="pageLoading">
+      <span class="loading-spinner"></span>
+      불러오는 중...
+    </div>
+
+    <div class="closed-banner" id="closedBanner"></div>
+
+    <div class="card" id="orderCard" style="display:none;">
+      <form id="orderForm" onsubmit="return handleSubmit(event)">
+        <div class="field">
+          <label for="nickname">닉네임</label>
+          <input type="text" id="nickname" placeholder="호출 시 사용됩니다" maxlength="6" required>
+          <div class="error-text" id="nicknameError">한글 1~6자만 입력 가능합니다</div>
+        </div>
+
+        <div class="field">
+          <label for="menu">주문 메뉴</label>
+          <input type="text" id="menu" placeholder="주문하실 메뉴를 입력하세요" maxlength="100" required>
+        </div>
+
+        <div class="field">
+          <label for="realName">성함</label>
+          <input type="text" id="realName" placeholder="실명을 입력해주세요" maxlength="20" required>
+        </div>
+
+        <div class="field">
+          <label for="phoneLast4">전화번호 뒷자리</label>
+          <input type="text" id="phoneLast4" placeholder="5678" maxlength="4" inputmode="numeric" required>
+          <div class="error-text" id="phoneError">숫자 4자리를 입력해주세요</div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">주문하기</button>
+      </form>
+
+      <div class="result" id="result"></div>
+    </div>
+
+    <!-- 주문 완료 화면 -->
+    <div class="card success-screen" id="successScreen">
+      <div class="icon">🤗</div>
+      <div class="message" id="successMsg">주문이 접수되었습니다!</div>
+      <div class="sub">닉네임으로 불러드릴게요</div>
+    </div>
+
+    <div class="footer">모든 주문은 1일 1개입니다</div>
+  </div>
+
+  <script>
+    var isFormEnabled = false;
+
+    // 초기 로드: 설정 조회
+    google.script.run
+      .withSuccessHandler(onSettingsLoaded)
+      .withFailureHandler(onSettingsError)
+      .getSettings();
+
+    function onSettingsLoaded(settings) {
+      document.getElementById('pageLoading').style.display = 'none';
+
+      // 공지사항
+      if (settings.notice) {
+        var noticeEl = document.getElementById('notice');
+        noticeEl.textContent = settings.notice;
+        noticeEl.style.display = 'block';
+      }
+
+      // 운영 상태 확인 (서버에서도 이중 검증하므로 안내 목적)
+      if (settings.is_open !== true) {
+        showClosed('현재 운영 시간이 아닙니다');
+        return;
+      }
+
+      var now = new Date();
+      var currentMinutes = now.getHours() * 60 + now.getMinutes();
+      var openParts = settings.open_time.split(':');
+      var closeParts = settings.close_time.split(':');
+      var openMin = parseInt(openParts[0]) * 60 + parseInt(openParts[1]);
+      var closeMin = parseInt(closeParts[0]) * 60 + parseInt(closeParts[1]);
+
+      if (currentMinutes < openMin || currentMinutes >= closeMin) {
+        showClosed('현재 운영 시간이 아닙니다 (' + settings.open_time + '~' + settings.close_time + ')');
+        return;
+      }
+
+      isFormEnabled = true;
+      document.getElementById('orderCard').style.display = 'block';
+    }
+
+    function onSettingsError() {
+      document.getElementById('pageLoading').style.display = 'none';
+      showClosed('설정을 불러올 수 없습니다. 잠시 후 다시 시도해주세요.');
+    }
+
+    function showClosed(msg) {
+      document.getElementById('orderCard').style.display = 'none';
+      var banner = document.getElementById('closedBanner');
+      banner.textContent = msg;
+      banner.style.display = 'block';
+    }
+
+    // 유효성 검사: 닉네임
+    document.getElementById('nickname').addEventListener('input', function() {
+      var val = this.value;
+      var errEl = document.getElementById('nicknameError');
+      if (val && !/^[가-힣]{0,6}$/.test(val)) {
+        this.classList.add('invalid');
+        errEl.style.display = 'block';
+      } else {
+        this.classList.remove('invalid');
+        errEl.style.display = 'none';
+      }
+    });
+
+    // 유효성 검사: 전화번호
+    document.getElementById('phoneLast4').addEventListener('input', function() {
+      var val = this.value.replace(/\D/g, '');
+      this.value = val;
+      var errEl = document.getElementById('phoneError');
+      if (val.length > 0 && val.length !== 4) {
+        this.classList.add('invalid');
+        errEl.style.display = 'block';
+      } else {
+        this.classList.remove('invalid');
+        errEl.style.display = 'none';
+      }
+    });
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      if (!isFormEnabled) return false;
+
+      var nickname = document.getElementById('nickname').value.trim();
+      var menu = document.getElementById('menu').value.trim();
+      var realName = document.getElementById('realName').value.trim();
+      var phoneLast4 = document.getElementById('phoneLast4').value.trim();
+
+      // 클라이언트 유효성 검사
+      if (!/^[가-힣]{1,6}$/.test(nickname)) {
+        showResult('닉네임은 한글 1~6자로 입력해주세요', false);
+        return false;
+      }
+      if (!menu) {
+        showResult('주문 메뉴를 입력해주세요', false);
+        return false;
+      }
+      if (!realName) {
+        showResult('성함을 입력해주세요', false);
+        return false;
+      }
+      if (!/^\d{4}$/.test(phoneLast4)) {
+        showResult('전화번호 뒷자리 4자리를 입력해주세요', false);
+        return false;
+      }
+
+      // 제출
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-spinner"></span>주문 중...';
+      hideResult();
+
+      var data = {
+        nickname: nickname,
+        menu: menu,
+        real_name: realName,
+        phone_last4: phoneLast4
+      };
+
+      google.script.run
+        .withSuccessHandler(onSubmitSuccess)
+        .withFailureHandler(onSubmitError)
+        .submitOrder(data);
+
+      return false;
+    }
+
+    function onSubmitSuccess(res) {
+      var btn = document.getElementById('submitBtn');
+
+      if (res.error) {
+        btn.disabled = false;
+        btn.textContent = '주문하기';
+        showResult(res.error, false);
+      } else {
+        // 주문 성공: 폼 숨기고 완료 화면 표시
+        document.getElementById('orderCard').style.display = 'none';
+        var screen = document.getElementById('successScreen');
+        document.getElementById('successMsg').textContent =
+          res.nickname + '님, 주문이 접수되었습니다!';
+        screen.style.display = 'block';
+      }
+    }
+
+    function onSubmitError() {
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = false;
+      btn.textContent = '주문하기';
+      showResult('오류가 발생했습니다. 잠시 후 다시 시도해주세요.', false);
+    }
+
+    function showResult(msg, isSuccess) {
+      var el = document.getElementById('result');
+      el.textContent = msg;
+      el.className = 'result ' + (isSuccess ? 'success' : 'fail');
+      el.style.display = 'block';
+    }
+
+    function hideResult() {
+      document.getElementById('result').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

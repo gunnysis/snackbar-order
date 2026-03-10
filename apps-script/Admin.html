@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #F5F5F5;
+      color: #333;
+      padding: 24px;
+    }
+
+    .dashboard {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .header-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-block;
+    }
+
+    .badge-total {
+      background: #D4572A;
+      color: #fff;
+    }
+
+    .badge-waiting {
+      background: #FFF3E0;
+      color: #E65100;
+    }
+
+    .badge-done {
+      background: #E8F5E9;
+      color: #2E7D32;
+    }
+
+    /* 컨트롤 바 */
+    .controls {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .control-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    /* 토글 스위치 */
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .toggle input { display: none; }
+
+    .toggle .slider {
+      position: absolute;
+      inset: 0;
+      background: #CCC;
+      border-radius: 26px;
+      transition: background 0.3s;
+    }
+
+    .toggle .slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.3s;
+    }
+
+    .toggle input:checked + .slider {
+      background: #4CAF50;
+    }
+
+    .toggle input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary {
+      background: #1976D2;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1565C0; }
+
+    .btn-refresh {
+      background: #F5F5F5;
+      color: #555;
+      border: 1px solid #DDD;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .btn-refresh:hover { background: #EEEEEE; }
+    .btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .status-dot.on { background: #4CAF50; }
+    .status-dot.off { background: #CCC; }
+
+    /* 테이블 */
+    .table-wrap {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead th {
+      background: #FAFAFA;
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: #666;
+      border-bottom: 2px solid #EEE;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #F0F0F0;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr.highlight {
+      animation: highlightFade 4s ease-out;
+    }
+
+    @keyframes highlightFade {
+      0%, 30% { background: #FFF9C4; }
+      100% { background: transparent; }
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-badge.waiting {
+      background: #FFF3E0;
+      color: #E65100;
+    }
+
+    .status-badge.done {
+      background: #E8F5E9;
+      color: #2E7D32;
+    }
+
+    .status-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border: 1px solid #DDD;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .status-btn:hover {
+      background: #4CAF50;
+      color: #fff;
+      border-color: #4CAF50;
+    }
+
+    .status-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: #999;
+      font-size: 15px;
+    }
+
+    .alarm-status {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .alarm-status.active {
+      color: #4CAF50;
+    }
+
+    .open-status-text {
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #333;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="header">
+      <h1>스낵바 주문 관리</h1>
+      <div class="header-info">
+        <span id="todayDate"></span>
+        <span class="badge badge-total" id="totalCount">0건</span>
+        <span class="badge badge-waiting" id="waitingCount">대기 0</span>
+        <span class="badge badge-done" id="doneCount">완료 0</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <span class="control-label">운영 상태</span>
+        <label class="toggle">
+          <input type="checkbox" id="isOpenToggle" onchange="toggleOpen(this.checked)">
+          <span class="slider"></span>
+        </label>
+        <span class="open-status-text" id="openStatus" style="color:#888;">OFF</span>
+      </div>
+
+      <div class="control-group">
+        <button class="btn btn-refresh" id="refreshBtn" onclick="manualRefresh()">새로고침</button>
+        <button class="btn btn-primary" id="alarmBtn" onclick="startAlarm()">알림 시작</button>
+        <div class="control-group" style="display:none;" id="alarmControls">
+          <span class="control-label">알림</span>
+          <label class="toggle">
+            <input type="checkbox" id="alarmToggle" checked onchange="toggleAlarm(this.checked)">
+            <span class="slider"></span>
+          </label>
+          <span class="alarm-status active" id="alarmStatus">
+            <span class="status-dot on"></span> 알림 ON
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>시간</th>
+            <th>닉네임</th>
+            <th>메뉴</th>
+            <th>성함</th>
+            <th>전화번호</th>
+            <th>상태</th>
+            <th>처리</th>
+          </tr>
+        </thead>
+        <tbody id="orderBody">
+          <tr><td colspan="7" class="empty-state">주문 데이터를 불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var previousCount = -1;
+    var previousOrderIds = [];
+    var pollingTimer = null;
+    var alarmEnabled = false;
+    var audioCtx = null;
+
+    // 오늘 날짜 표시
+    (function() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      document.getElementById('todayDate').textContent =
+        y + '.' + m + '.' + day + ' (' + weekdays[d.getDay()] + ')';
+    })();
+
+    // 초기 로드
+    loadSettings();
+    loadOrders();
+
+    function loadSettings() {
+      google.script.run
+        .withSuccessHandler(function(s) {
+          document.getElementById('isOpenToggle').checked = (s.is_open === true);
+          updateOpenStatusUI(s.is_open === true);
+        })
+        .withFailureHandler(function() {
+          showToast('설정을 불러올 수 없습니다');
+        })
+        .getSettings();
+    }
+
+    function updateOpenStatusUI(isOpen) {
+      var el = document.getElementById('openStatus');
+      el.textContent = isOpen ? 'ON' : 'OFF';
+      el.style.color = isOpen ? '#4CAF50' : '#888';
+    }
+
+    function toggleOpen(checked) {
+      updateOpenStatusUI(checked);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.error) {
+            // 실패 시 원복
+            document.getElementById('isOpenToggle').checked = !checked;
+            updateOpenStatusUI(!checked);
+            showToast('설정 변경 실패: ' + res.error);
+          }
+        })
+        .withFailureHandler(function() {
+          document.getElementById('isOpenToggle').checked = !checked;
+          updateOpenStatusUI(!checked);
+          showToast('설정 변경에 실패했습니다');
+        })
+        .updateSettings('is_open', checked ? 'TRUE' : 'FALSE');
+    }
+
+    function manualRefresh() {
+      var btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = '로딩...';
+      loadOrders(function() {
+        btn.disabled = false;
+        btn.textContent = '새로고침';
+      });
+    }
+
+    function loadOrders(callback) {
+      google.script.run
+        .withSuccessHandler(function(result) {
+          onOrdersLoaded(result);
+          if (callback) callback();
+        })
+        .withFailureHandler(function() {
+          document.getElementById('orderBody').innerHTML =
+            '<tr><td colspan="7" class="empty-state">데이터를 불러올 수 없습니다</td></tr>';
+          if (callback) callback();
+        })
+        .getOrders();
+    }
+
+    function onOrdersLoaded(result) {
+      var tbody = document.getElementById('orderBody');
+      var orders = result.orders;
+      var total = result.total_count;
+      var waiting = result.waiting_count;
+      var done = total - waiting;
+
+      // 카운트 배지 업데이트
+      document.getElementById('totalCount').textContent = total + '건';
+      document.getElementById('waitingCount').textContent = '대기 ' + waiting;
+      document.getElementById('doneCount').textContent = '완료 ' + done;
+
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">아직 주문이 없습니다</td></tr>';
+        previousCount = total;
+        previousOrderIds = [];
+        return;
+      }
+
+      // 새 주문 식별: row 기반으로 비교
+      var currentIds = orders.map(function(o) { return o.row; });
+      var newRows = {};
+      if (previousCount >= 0 && total > previousCount) {
+        for (var k = 0; k < currentIds.length; k++) {
+          if (previousOrderIds.indexOf(currentIds[k]) === -1) {
+            newRows[currentIds[k]] = true;
+          }
+        }
+      }
+      var hasNewOrders = Object.keys(newRows).length > 0;
+
+      // 테이블 렌더링 (최신순)
+      var html = '';
+      for (var i = orders.length - 1; i >= 0; i--) {
+        var o = orders[i];
+        var isHighlight = newRows[o.row] === true;
+        var statusClass = (o.status === '완료') ? 'done' : 'waiting';
+        var statusText = (o.status === '완료') ? '완료' : '대기';
+
+        html += '<tr' + (isHighlight ? ' class="highlight"' : '') + '>';
+        html += '<td>' + escHtml(o.timestamp) + '</td>';
+        html += '<td><strong>' + escHtml(o.nickname) + '</strong></td>';
+        html += '<td>' + escHtml(o.menu) + '</td>';
+        html += '<td>' + escHtml(o.real_name) + '</td>';
+        html += '<td>' + escHtml(o.phone_last4) + '</td>';
+        html += '<td><span class="status-badge ' + statusClass + '">' + statusText + '</span></td>';
+        html += '<td>';
+        if (o.status !== '완료') {
+          html += '<button class="status-btn" onclick="markDone(' + o.row + ', this)">완료</button>';
+        } else {
+          html += '<button class="status-btn" onclick="markWaiting(' + o.row + ', this)">대기로</button>';
+        }
+        html += '</td>';
+        html += '</tr>';
+      }
+
+      tbody.innerHTML = html;
+
+      // 새 주문 알림
+      if (hasNewOrders && alarmEnabled) {
+        playBeep();
+        // 가장 최근 새 주문으로 알림
+        var latestNew = orders[orders.length - 1];
+        showNotification(latestNew);
+      }
+
+      previousCount = total;
+      previousOrderIds = currentIds;
+    }
+
+    function markDone(row, btn) {
+      btn.disabled = true;
+      btn.textContent = '처리중';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.error) { showToast(res.error); }
+          loadOrders();
+        })
+        .withFailureHandler(function() {
+          showToast('상태 변경에 실패했습니다');
+          loadOrders();
+        })
+        .updateOrderStatus(row, '완료');
+    }
+
+    function markWaiting(row, btn) {
+      btn.disabled = true;
+      btn.textContent = '처리중';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.error) { showToast(res.error); }
+          loadOrders();
+        })
+        .withFailureHandler(function() {
+          showToast('상태 변경에 실패했습니다');
+          loadOrders();
+        })
+        .updateOrderStatus(row, '대기');
+    }
+
+    // === 알림 기능 ===
+
+    function startAlarm() {
+      // AudioContext 초기화 (사용자 클릭 필요)
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // Notification 권한 요청
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      alarmEnabled = true;
+      document.getElementById('alarmBtn').style.display = 'none';
+      document.getElementById('alarmControls').style.display = 'flex';
+
+      // 폴링 시작 (10초)
+      if (pollingTimer) clearInterval(pollingTimer);
+      pollingTimer = setInterval(function() { loadOrders(); }, 10000);
+
+      showToast('알림이 시작되었습니다');
+    }
+
+    function toggleAlarm(checked) {
+      alarmEnabled = checked;
+      var statusEl = document.getElementById('alarmStatus');
+
+      if (checked) {
+        statusEl.innerHTML = '<span class="status-dot on"></span> 알림 ON';
+        statusEl.classList.add('active');
+      } else {
+        statusEl.innerHTML = '<span class="status-dot off"></span> 알림 OFF';
+        statusEl.classList.remove('active');
+      }
+      // 폴링은 항상 유지
+    }
+
+    function playBeep() {
+      if (!audioCtx) return;
+      try {
+        // AudioContext가 suspended 상태이면 resume
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        var now = audioCtx.currentTime;
+
+        // 첫 번째 음
+        var osc1 = audioCtx.createOscillator();
+        var gain1 = audioCtx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.value = 880;
+        gain1.gain.setValueAtTime(0.3, now);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.3);
+
+        // 두 번째 음 (약간 높게)
+        var osc2 = audioCtx.createOscillator();
+        var gain2 = audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.value = 1100;
+        gain2.gain.setValueAtTime(0.3, now + 0.15);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.15);
+        osc2.stop(now + 0.45);
+      } catch (e) {}
+    }
+
+    function showNotification(order) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+
+      try {
+        new Notification('새 주문!', {
+          body: order.nickname + ' - ' + order.menu,
+          tag: 'snackbar-order-' + order.row
+        });
+      } catch (e) {
+        // HtmlService iframe 환경에서 Notification이 차단될 수 있음
+      }
+    }
+
+    // 탭이 다시 활성화되면 즉시 새로고침
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden && pollingTimer) {
+        loadOrders();
+      }
+    });
+
+    // 토스트 메시지
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(function() { el.classList.remove('show'); }, 2500);
+    }
+
+    function escHtml(str) {
+      var div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
